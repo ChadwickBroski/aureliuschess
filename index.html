@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurelius — UCI Chess Engine</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #ffffff;
+      --bg-sec:    #f5f5f3;
+      --bg-info:   #e6f1fb;
+      --text:      #1a1a18;
+      --text-sec:  #6b6b68;
+      --text-info: #185fa5;
+      --border:    rgba(0,0,0,0.12);
+      --border-sec:rgba(0,0,0,0.22);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:        #1c1c1a;
+        --bg-sec:    #252523;
+        --bg-info:   #0c447c;
+        --text:      #f0efea;
+        --text-sec:  #9a9994;
+        --text-info: #85b7eb;
+        --border:    rgba(255,255,255,0.10);
+        --border-sec:rgba(255,255,255,0.20);
+      }
+    }
+
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 56px; border-bottom: 0.5px solid var(--border);
+    }
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 15px; font-weight: 500; text-decoration: none; color: var(--text);
+    }
+    .nav-brand .icon-wrap {
+      width: 30px; height: 30px; border-radius: var(--radius-md);
+      background: var(--bg-sec); border: 0.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-version {
+      font-size: 12px; color: var(--text-info); background: var(--bg-info);
+      padding: 2px 9px; border-radius: 999px;
+    }
+
+    .hero {
+      text-align: center; padding: 4rem 2rem 3rem;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .hero-icon {
+      border-radius: var(--radius-xl);display: flex; align-items: center; justify-content: center;
+      margin: 0px; color: var(--text);
+    }
+    .hero h1 { font-size: 36px; font-weight: 500; letter-spacing: -0.5px; margin-bottom: 0.5rem; }
+    .hero p { font-size: 16px; color: var(--text-sec); max-width: 500px; margin: 0 auto 2.5rem; line-height: 1.6; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 420px; margin: 0 auto; }
+    .stat { background: var(--bg-sec); border-radius: var(--radius-md); padding: 0.75rem 1rem; }
+    .stat-label { font-size: 12px; color: var(--text-sec); margin-bottom: 4px; }
+    .stat-value { font-size: 18px; font-weight: 500; }
+
+    .section { padding: 2.5rem 2rem; max-width: 780px; margin: 0 auto; border-bottom: 0.5px solid var(--border); }
+    .section-title {
+      font-size: 11px; font-weight: 500; color: var(--text-sec);
+      text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1.25rem;
+    }
+
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .dl-card {
+      background: var(--bg); border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg); padding: 1.25rem;
+      position: relative; transition: border-color 0.15s;
+    }
+    .dl-card:hover { border-color: var(--border-sec); }
+    .dl-card.recommended { border: 2px solid var(--text-info); }
+    .rec-badge {
+      position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+      background: var(--bg-info); color: var(--text-info); font-size: 11px;
+      font-weight: 500; padding: 2px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .dl-icon { font-size: 26px; color: var(--text-sec); margin-bottom: 10px; display: block; }
+    .dl-name { font-size: 15px; font-weight: 500; margin-bottom: 3px; }
+    .dl-sub  { font-size: 12px; color: var(--text-sec); margin-bottom: 14px; }
+    .dl-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 13px; font-family: var(--font);
+      border: 0.5px solid var(--border-sec); border-radius: var(--radius-md);
+      padding: 7px 14px; background: transparent; color: var(--text);
+      cursor: pointer; width: 100%; transition: background 0.12s;
+    }
+    .dl-btn:hover  { background: var(--bg-sec); }
+    .dl-btn:active { transform: scale(0.98); }
+    .dl-note { margin-top: 1rem; font-size: 12px; color: var(--text-sec); line-height: 1.6; }
+    .dl-note code {
+      font-family: ui-monospace, monospace; font-size: 11px;
+      background: var(--bg-sec); padding: 1px 5px;
+      border-radius: 4px; border: 0.5px solid var(--border);
+    }
+
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .feat { background: var(--bg-sec); border-radius: var(--radius-md); padding: 1rem 1.25rem; }
+    .feat-icon { font-size: 18px; color: var(--text-sec); margin-bottom: 8px; display: block; }
+    .feat-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+    .feat-desc  { font-size: 12px; color: var(--text-sec); line-height: 1.55; }
+
+    .steps { display: flex; flex-direction: column; gap: 10px; }
+    .step { display: flex; align-items: flex-start; gap: 14px; padding: 1rem 1.25rem; background: var(--bg-sec); border-radius: var(--radius-md); }
+    .step-num {
+      min-width: 26px; height: 26px; border-radius: 50%;
+      background: var(--bg-info); color: var(--text-info);
+      font-size: 12px; font-weight: 500;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-body { flex: 1; }
+    .step-title { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+    .step-desc  { font-size: 12px; color: var(--text-sec); line-height: 1.55; }
+    .step-desc code {
+      font-family: ui-monospace, monospace; font-size: 11px;
+      background: var(--bg); padding: 1px 5px;
+      border-radius: 4px; border: 0.5px solid var(--border);
+    }
+
+    a { color: inherit; text-decoration: none; }
+    a:hover { text-decoration: none; }
+
+    footer {
+      text-align: center; padding: 2rem; font-size: 12px;
+      color: var(--text-sec); border-top: 0.5px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-brand" href="#">
+    
+    <img src="logo.png" width="45px" height="45px">
+    Aurelius
+  </a>
+  <a href="https://chadwickbroski.github.io" target="_blank">ChadwickBroski</a>
+</nav>
+
+<div class="hero">
+  <div class="hero-icon">
+    <img src="logo.png" width="192px" height="192px">
+  </div>
+  <h1>Aurelius</h1>
+  <p>A free, open source, Python-based chess engine with advanced search algorithms, sophisticated position evaluation, and opening book support.</p>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Version</div>
+      <div class="stat-value">0.2.0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Protocol</div>
+      <div class="stat-value">UCI</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">License</div>
+      <div class="stat-value">Free</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Download</div>
+  <div class="dl-grid" id="dl-grid"></div>
+  <p class="dl-note">
+    <i class="fa-solid fa-circle-info"></i>
+    Requires Python 3 and <code>pip install chess requests</code> before running.
+  </p>
+</div>
+
+<div class="section">
+  <div class="section-title">Setup</div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Install Python 3</div>
+        <div class="step-desc">Download from <a href="https://python.org" target="_blank"><code>python.org</code></a> if you don't have it. Make sure it's added to your PATH.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Install dependencies</div>
+        <div class="step-desc">Run <code>pip install chess requests</code> in your terminal or command prompt.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Install CuteChess</div>
+        <div class="step-desc">Download from <a href="https://cutechess.com" target="_blank"><code>cutechess.com</code></a> if you don't have it.</div>
+        <div class="step-desc">Extract the CuteChess <code>.zip</code> file → Open cutechess.exe in the folder → Complete installation process.</div>
+    </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <div class="step-title">Add to CuteChess</div>
+        <div class="step-desc">Open CuteChess → Tools → Settings → Engines → Add. Point the executable to the <code>.bat</code> (Windows) or <code>.sh</code> (Linux/macOS) file and set protocol to <code>UCI</code>.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <div class="step-title">Linux / macOS only — make it executable</div>
+        <div class="step-desc">Run <code>chmod +x aurelius.sh</code> once in the folder before adding it to CuteChess.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">Features</div>
+  <div class="feat-grid">
+    <div class="feat">
+      <i class="fa-solid fa-book feat-icon"></i>
+      <div class="feat-title">Opening book</div>
+      <div class="feat-desc">JSON-based opening lines for solid, principled early play.</div>
+    </div>
+    <div class="feat">
+      <i class="fa-solid fa-database feat-icon"></i>
+      <div class="feat-title">Syzygy tablebases</div>
+      <div class="feat-desc">Lichess API for perfect endgame play with 7 or fewer pieces.</div>
+    </div>
+    <div class="feat">
+      <i class="fa-solid fa-sitemap feat-icon"></i>
+      <div class="feat-title">Alpha-beta search</div>
+      <div class="feat-desc">Minimax with alpha-beta pruning, LMR, null-move pruning, and killer moves.</div>
+    </div>
+    <div class="feat">
+      <i class="fa-solid fa-memory feat-icon"></i>
+      <div class="feat-title">Transposition table</div>
+      <div class="feat-desc">Up to 200k cached positions to speed up repeated lines.</div>
+    </div>
+    <div class="feat">
+      <i class="fa-solid fa-plug feat-icon"></i>
+      <div class="feat-title">UCI protocol</div>
+      <div class="feat-desc">Works with CuteChess, Arena, and any UCI-compatible GUI.</div>
+    </div>
+    <div class="feat">
+      <i class="fa-solid fa-desktop feat-icon"></i>
+      <div class="feat-title">Cross-platform</div>
+      <div class="feat-desc">Runs on Windows, Linux, and macOS — no compilation needed.</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  ChadwickBroski &nbsp;·&nbsp; Aurelius 0.2.0 &nbsp;·&nbsp; UCI chess engine &nbsp;·&nbsp; Free to use
+</footer>
+
+<script>
+  const platforms = [
+  {
+    id: "windows",
+    name: "Windows",
+    sub: ".bat launcher",
+    icon: "fa-brands fa-windows",
+    zip: "aurelius_0.2.0_Windows.zip"
+  },
+  {
+    id: "linux",
+    name: "Linux",
+    sub: ".sh launcher",
+    icon: "fa-brands fa-linux",
+    zip: "aurelius_0.2.0_Linux.zip"
+  },
+  {
+    id: "mac",
+    name: "macOS",
+    sub: ".sh launcher",
+    icon: "fa-brands fa-apple",
+    zip: "aurelius_0.2.0_macOS.zip"
+  }
+];
+
+function detectOS() {
+  const ua = navigator.userAgent;
+
+  if (/Win/i.test(ua)) {
+    return "windows";
+  }
+
+  if (/Linux/i.test(ua)) {
+    return "linux";
+  }
+
+  if (/Mac/i.test(ua)) {
+    return "mac";
+  }
+
+  return null;
+}
+
+const recommended = detectOS();
+
+const grid = document.getElementById("dl-grid");
+
+platforms.forEach(function(p) {
+
+  const isRec = p.id === recommended;
+
+  const card = document.createElement("div");
+
+  card.className =
+    "dl-card" + (isRec ? " recommended" : "");
+
+  card.innerHTML =
+    (isRec
+      ? '<span class="rec-badge">Recommended for you</span>'
+      : "") +
+
+    '<i class="' + p.icon + ' dl-icon"></i>' +
+
+    '<div class="dl-name">' +
+      p.name +
+    '</div>' +
+
+    '<div class="dl-sub">' +
+      p.sub +
+    '</div>' +
+
+    '<a href="' + p.zip + '" download class="dl-btn">' +
+      '<i class="fa-solid fa-download"></i>' +
+      ' Download' +
+    '</a>';
+
+  grid.appendChild(card);
+
+});
+</script>
+</body>
+</html>
